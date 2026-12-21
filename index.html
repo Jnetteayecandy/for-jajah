@@ -25,19 +25,22 @@
             font-family: 'Prompt', sans-serif;
             background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
             color: var(--text-dark);
-            /* ปรับให้เนื้อหาอยู่กึ่งกลางหน้าจอเสมอ */
+            /* เนื้อหาอยู่กึ่งกลางจอ แต่ถ้ายาวกว่าจอก็เลื่อนลงดูได้ (margin: auto ของ .container) */
             display: flex;
             justify-content: center;
-            align-items: center;
             min-height: 100vh;
-            /* ป้องกันการเลื่อนหน้าจอไปมาในมือถือ */
-            overflow: hidden;
+            min-height: 100dvh;
+            box-sizing: border-box;
+            padding: 20px 0;
+            /* กันเลื่อนซ้าย-ขวา แต่เลื่อนขึ้น-ลงได้ */
+            overflow-x: hidden;
             position: relative;
         }
 
         /* --- หัวใจลอยพื้นหลัง --- */
         .heart {
-            position: absolute;
+            position: fixed;
+            top: 0;
             color: var(--main-blue);
             opacity: 0.3;
             animation: float 6s infinite linear;
@@ -438,6 +441,7 @@
             document.querySelectorAll('video').forEach(v => v.pause());
             document.querySelectorAll('.container').forEach(c => c.style.display = 'none'); 
             document.getElementById(id).style.display = 'block'; 
+            window.scrollTo(0, 0);
         }
 
         function checkPasscode() {
