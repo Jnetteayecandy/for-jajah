@@ -22,20 +22,53 @@ create table if not exists public.memories (
     created_by   uuid default auth.uid() references auth.users (id) on delete set null
 );
 
--- 2) สิทธิ์: ทุกคนที่เปิดเว็บ "ดู" ได้ / เฉพาะคนที่ล็อกอิน "เพิ่ม-แก้-ลบ" ได้
+-- 2) รายชื่อคนที่ "เพิ่ม-แก้-ลบ" ได้ (มีแค่เราสองคน)
+--    คนนอกอ่านหรือแก้ตารางนี้ผ่านเว็บไม่ได้ (เปิด RLS แต่ไม่มีนโยบายให้ใคร)
+create table if not exists public.editors (
+    user_id uuid primary key references auth.users (id) on delete cascade,
+    note    text
+);
+alter table public.editors enable row level security;
+revoke all on public.editors from anon, authenticated;
+
+-- 👉 ใส่ user id ของเราสองคนตรงนี้ แล้วเอาเครื่องหมาย -- ข้างหน้าออก
+--    หา user id ได้ที่ Supabase → Authentication → Users → คอลัมน์ UID
+--    (ต้องสร้างบัญชีของทั้งสองคนในหน้านั้นก่อน)
+-- insert into public.editors (user_id, note) values
+--     ('00000000-0000-0000-0000-000000000000', 'คนที่ 1'),
+--     ('00000000-0000-0000-0000-000000000000', 'คนที่ 2')
+-- on conflict (user_id) do nothing;
+
+-- ฟังก์ชันเช็กว่าคนที่ล็อกอินอยู่อยู่ในรายชื่อ editors หรือเปล่า
+create or replace function public.is_editor()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+    select exists (select 1 from public.editors where user_id = auth.uid());
+$$;
+revoke all on function public.is_editor() from public;
+grant execute on function public.is_editor() to anon, authenticated;
+
+-- 3) สิทธิ์: ทุกคนที่เปิดเว็บ "ดู" ได้ / เฉพาะคนในรายชื่อ editors "เพิ่ม-แก้-ลบ" ได้
 alter table public.memories enable row level security;
 
-drop policy if exists "memories: anyone can read"    on public.memories;
-drop policy if exists "memories: signed-in can add"  on public.memories;
-drop policy if exists "memories: signed-in can edit" on public.memories;
-drop policy if exists "memories: signed-in can delete" on public.memories;
+drop policy if exists "memories: anyone can read"        on public.memories;
+drop policy if exists "memories: signed-in can add"      on public.memories;
+drop policy if exists "memories: signed-in can edit"     on public.memories;
+drop policy if exists "memories: signed-in can delete"   on public.memories;
+drop policy if exists "memories: editors can add"        on public.memories;
+drop policy if exists "memories: editors can edit"       on public.memories;
+drop policy if exists "memories: editors can delete"     on public.memories;
 
-create policy "memories: anyone can read"      on public.memories for select using (true);
-create policy "memories: signed-in can add"    on public.memories for insert to authenticated with check (true);
-create policy "memories: signed-in can edit"   on public.memories for update to authenticated using (true) with check (true);
-create policy "memories: signed-in can delete" on public.memories for delete to authenticated using (true);
+create policy "memories: anyone can read"    on public.memories for select using (true);
+create policy "memories: editors can add"    on public.memories for insert to authenticated with check ((select public.is_editor()));
+create policy "memories: editors can edit"   on public.memories for update to authenticated using ((select public.is_editor())) with check ((select public.is_editor()));
+create policy "memories: editors can delete" on public.memories for delete to authenticated using ((select public.is_editor()));
 
--- 3) ที่เก็บรูป/คลิป (ไฟล์ละไม่เกิน 50MB)
+-- 4) ที่เก็บรูป/คลิป (ไฟล์ละไม่เกิน 50MB) — ดูได้ทุกคน อัปโหลด/ลบได้เฉพาะ editors
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('memories', 'memories', true, 52428800, array['image/*', 'video/*'])
 on conflict (id) do update
@@ -45,13 +78,19 @@ on conflict (id) do update
 
 drop policy if exists "memories files: signed-in can upload" on storage.objects;
 drop policy if exists "memories files: signed-in can delete" on storage.objects;
+drop policy if exists "memories files: editors can upload"   on storage.objects;
+drop policy if exists "memories files: editors can delete"   on storage.objects;
 
-create policy "memories files: signed-in can upload" on storage.objects
-    for insert to authenticated with check (bucket_id = 'memories');
-create policy "memories files: signed-in can delete" on storage.objects
-    for delete to authenticated using (bucket_id = 'memories');
+create policy "memories files: editors can upload" on storage.objects
+    for insert to authenticated with check (bucket_id = 'memories' and (select public.is_editor()));
+create policy "memories files: editors can delete" on storage.objects
+    for delete to authenticated using (bucket_id = 'memories' and (select public.is_editor()));
 
--- 4) ใส่ความทรงจำเดิมทั้งหมดของเรา (ใส่แค่ครั้งแรกที่ตารางยังว่าง)
+-- 5) แนะนำ: ปิดการสมัครสมาชิกใหม่ด้วย
+--    Supabase → Authentication → Sign In / Providers → ปิด "Allow new users to sign up"
+--    (เว็บเราใช้แค่ล็อกอิน ไม่มีหน้าสมัคร)
+
+-- 6) ใส่ความทรงจำเดิมทั้งหมดของเรา (ใส่แค่ครั้งแรกที่ตารางยังว่าง)
 --    ไฟล์รูป/คลิปเดิมยังอยู่บน GitHub ในโฟลเดอร์ memories/
 insert into public.memories (created_at, date, title, caption, type, media_url, poster_url, place, lat, lng)
 select now() + make_interval(secs => n), d, title, caption, type, media_url, poster_url, place, lat, lng
