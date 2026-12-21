@@ -249,6 +249,65 @@
         .pop-meta { font-size: 0.7rem; color: var(--main-blue); }
         .pop-link { display: inline-block; margin-top: 6px; font-size: 0.7rem; color: var(--main-blue); cursor: pointer; text-decoration: underline; }
         .map-count { font-size: 0.75rem; color: #999; margin: 8px 0 0; }
+
+        /* --- ปุ่มเพิ่มความทรงจำ + ฟอร์ม --- */
+        .add-btn {
+            display: inline-block; margin-top: 10px; padding: 7px 16px; border: none; border-radius: 50px;
+            background: var(--main-blue); color: white; font-family: inherit; font-size: 0.8rem; cursor: pointer;
+            box-shadow: 0 4px 12px rgba(100, 197, 215, 0.35);
+        }
+        .add-btn[hidden] { display: none; }
+        .tl-del {
+            float: right; margin-top: 8px; padding: 3px 10px; border: 1px solid #f3c4c4; border-radius: 50px;
+            background: white; color: #e07a7a; font-family: inherit; font-size: 0.7rem; cursor: pointer;
+        }
+        .sheet {
+            position: fixed; inset: 0; z-index: 3000; background: rgba(40, 60, 70, 0.35);
+            backdrop-filter: blur(4px); overflow-y: auto; -webkit-overflow-scrolling: touch;
+            display: flex; justify-content: center; align-items: flex-start; padding: 24px 12px;
+        }
+        .sheet[hidden] { display: none; }
+        .sheet-card {
+            position: relative; width: 100%; max-width: 400px; background: white; border-radius: 26px;
+            padding: 26px 20px 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.15); text-align: left;
+        }
+        .sheet-card h2 { text-align: center; margin-top: 0; }
+        .sheet-close {
+            position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%;
+            border: none; background: var(--soft-blue); color: var(--main-blue); font-size: 1rem; cursor: pointer;
+        }
+        .sheet input, .sheet textarea {
+            width: 100%; margin: 6px 0; padding: 11px 13px; border: 2px solid var(--soft-blue); border-radius: 14px;
+            font-family: inherit; font-size: 16px; color: var(--text-dark); background: white; outline: none;
+            -webkit-appearance: none;
+        }
+        .sheet input:focus, .sheet textarea:focus { border-color: var(--main-blue); }
+        .sheet textarea { resize: vertical; }
+        .sheet .btn { margin-top: 10px; }
+        .sheet .btn:disabled { opacity: 0.6; }
+        .row2 { display: flex; gap: 8px; align-items: center; }
+        .row2 > * { flex: 1; min-width: 0; }
+        .btn-soft {
+            padding: 11px 8px; border: none; border-radius: 14px; background: var(--soft-blue); color: var(--main-blue);
+            font-family: inherit; font-size: 0.8rem; cursor: pointer; white-space: nowrap;
+        }
+        .file-pick { display: block; cursor: pointer; }
+        .file-pick input { display: none; }
+        .f-preview {
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+            min-height: 150px; border: 2px dashed var(--main-blue); border-radius: 18px; background: var(--soft-blue);
+            color: var(--main-blue); font-size: 0.8rem; text-align: center; overflow: hidden;
+        }
+        .f-preview span { font-size: 2rem; }
+        .f-preview img, .f-preview video { display: block; max-width: 100%; max-height: 260px; margin: 0 auto; }
+        .loc-label { margin: 10px 0 2px; font-size: 0.8rem; color: var(--main-blue); }
+        #pick-map { height: 220px; margin-top: 6px; border-radius: 16px; border: 2px solid var(--soft-blue); z-index: 1; }
+        .pick-pin { font-size: 30px; line-height: 30px; text-align: center; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3)); }
+        .sheet-msg { min-height: 1.2em; margin: 8px 0 0; font-size: 0.8rem; text-align: center; color: var(--main-blue); }
+        .sheet-msg.err { color: var(--error-red); }
+        .sheet-note { text-align: center; font-size: 0.8rem; margin: 0 0 6px; }
+        .sheet-foot { text-align: center; font-size: 0.7rem; color: #aaa; margin: 12px 0 0; }
+        .sheet-foot a { color: var(--main-blue); text-decoration: underline; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -324,17 +383,56 @@
     <div class="container" id="timeline-screen">
         <h2>Our Memories 📸</h2>
         <p style="margin:0; font-size:0.8rem">เลื่อนลงไปดูเรื่องราวของเรากัน</p>
+        <button class="add-btn" onclick="openAddSheet()" hidden>＋ เพิ่มความทรงจำ</button>
         <div class="timeline" id="timeline"></div>
         <span class="back-link" onclick="showScreen('anniversary-screen')">🔙 กลับไปหน้า Journey</span>
     </div>
     <div class="container" id="map-screen">
         <h2>Places We've Been 🗺️</h2>
         <div id="map"></div>
+        <button class="add-btn" onclick="openAddSheet()" hidden>＋ เพิ่มที่ใหม่ของเรา</button>
         <p class="map-count" id="map-count"></p>
         <span class="back-link" onclick="showScreen('anniversary-screen')">🔙 กลับไปหน้า Journey</span>
     </div>
+    <div id="add-sheet" class="sheet" hidden onclick="if (event.target === this) closeAddSheet()">
+        <div class="sheet-card">
+            <button class="sheet-close" onclick="closeAddSheet()" aria-label="ปิด">✕</button>
+            <h2>เพิ่มความทรงจำ 🩵</h2>
+            <div id="auth-box">
+                <p class="sheet-note">ล็อกอินก่อนนะคะ (เพิ่มได้แค่เรา 2 คน)</p>
+                <input id="auth-email" type="email" placeholder="อีเมล" autocomplete="username">
+                <input id="auth-pass" type="password" placeholder="รหัสผ่าน" autocomplete="current-password"
+                       onkeydown="if (event.key === 'Enter') doLogin()">
+                <button class="btn" id="auth-btn" onclick="doLogin()">เข้าสู่ระบบ</button>
+                <p class="sheet-msg" id="auth-msg"></p>
+            </div>
+            <form id="add-form" hidden onsubmit="saveMemory(event)">
+                <label class="file-pick">
+                    <input type="file" id="f-file" accept="image/*,video/*" onchange="onPickFile(this.files[0])">
+                    <div id="f-preview" class="f-preview"><span>📷</span>แตะเพื่อถ่าย หรือเลือกรูป / คลิป</div>
+                </label>
+                <input id="f-title" placeholder="ชื่อความทรงจำ เช่น ทริปทะเลครั้งแรก" maxlength="80">
+                <textarea id="f-caption" placeholder="แคปชั่น" rows="3"></textarea>
+                <div class="row2">
+                    <input id="f-date" type="date">
+                    <input id="f-place" placeholder="ชื่อสถานที่" maxlength="60">
+                </div>
+                <div class="loc-label">📍 ตำแหน่ง — แตะบนแผนที่ด้านล่าง หรือ</div>
+                <div class="row2">
+                    <button type="button" class="btn-soft" onclick="useMyLocation()">📍 ใช้ตำแหน่งตอนนี้</button>
+                    <input id="f-latlng" placeholder="วางพิกัด 7.88, 98.38" inputmode="decimal" oninput="onLatLngInput()">
+                </div>
+                <div id="pick-map"></div>
+                <p class="sheet-msg" id="form-msg"></p>
+                <button class="btn" id="f-save" type="submit">บันทึก 🩵</button>
+                <p class="sheet-foot">ล็อกอินเป็น <span id="who"></span> · <a onclick="doLogout()">ออกจากระบบ</a></p>
+            </form>
+        </div>
+    </div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
     <script src="memories/data.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script>
         function showScreen(id) { 
             document.querySelectorAll('video').forEach(v => v.pause());
@@ -431,12 +529,15 @@
 
         function exitGame() { gameActive = false; clearInterval(gameInterval); showScreen('birthday-menu'); }
 
-        // ===== ระบบความทรงจำ (ข้อมูลอยู่ใน memories/data.js) =====
+        // ===== ระบบความทรงจำ =====
+        // ข้อมูลมาจาก Supabase (ถ้าเชื่อมไว้) ไม่งั้นใช้ memories/data.js
         const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        const memories = (typeof MEMORIES !== 'undefined' ? MEMORIES : [])
-            .map((m, i) => ({ ...m, id: i, d: new Date(m.date + 'T00:00:00') }))
-            .sort((a, b) => a.d - b.d);
         const hasPlace = m => typeof m.lat === 'number' && typeof m.lng === 'number';
+        function prepare(list) {
+            return list.map((m, i) => ({ ...m, order: i, d: new Date(m.date + 'T00:00:00') }))
+                .sort((a, b) => (a.d - b.d) || (a.order - b.order));
+        }
+        let memories = prepare((typeof MEMORIES !== 'undefined' ? MEMORIES : []).map((m, i) => ({ ...m, id: 's' + i })));
 
         function esc(t) {
             return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -448,7 +549,7 @@
             return n >= 0 ? 'วันที่ ' + (n + 1) + ' ของเรา' : 'ก่อนเป็นแฟนกัน';
         }
         function missingBox(m) {
-            return '<div class="tl-missing"><span>' + (m.type === 'video' ? '🎬' : '🖼️') + '</span>ยังไม่มีไฟล์ ' + esc(m.src) + '</div>';
+            return '<div class="tl-missing"><span>' + (m.type === 'video' ? '🎬' : '🖼️') + '</span>โหลดไฟล์ไม่ได้</div>';
         }
         // ใส่ #t=0.1 ให้ iPhone โชว์เฟรมแรกของคลิปแทนจอดำ
         function videoSrc(m) { return esc(m.src) + (m.poster || m.src.includes('#') ? '' : '#t=0.1'); }
@@ -461,11 +562,13 @@
             }
             return '<img class="' + cls + '" src="' + esc(m.src) + '" alt="' + esc(m.title) + '" loading="lazy" data-missing="' + missing + '" onerror="' + fallback + '">';
         }
+        const isVisible = id => document.getElementById(id).style.display === 'block';
 
+        // ---------- ไทม์ไลน์ ----------
         let timelineBuilt = false;
         function buildTimeline() {
             const box = document.getElementById('timeline');
-            if (!memories.length) { box.innerHTML = '<p style="text-align:center">ยังไม่มีความทรงจำ ไปเพิ่มใน memories/data.js ได้เลย 🩵</p>'; return; }
+            if (!memories.length) { box.innerHTML = '<p style="text-align:center">ยังไม่มีความทรงจำ กด ＋ เพื่อเพิ่มได้เลย 🩵</p>'; timelineBuilt = true; return; }
             box.innerHTML = memories.map(m =>
                 '<div class="tl-item' + (m.type === 'video' ? ' is-video' : '') + '" id="mem-' + m.id + '">' +
                     '<div class="tl-dot"></div>' +
@@ -475,7 +578,8 @@
                         '<div class="tl-body">' +
                             '<div class="tl-title">' + esc(m.title) + '</div>' +
                             (m.caption ? '<p class="tl-caption">' + esc(m.caption) + '</p>' : '') +
-                            (m.place ? '<button class="tl-place" ' + (hasPlace(m) ? 'onclick="openMap(' + m.id + ')"' : 'disabled') + '>📍 ' + esc(m.place) + '</button>' : '') +
+                            (m.place ? '<button class="tl-place" ' + (hasPlace(m) ? 'onclick="openMap(\'' + m.id + '\')"' : 'disabled') + '>📍 ' + esc(m.place) + '</button>' : '') +
+                            (m.fromDb && currentUser ? '<button class="tl-del" onclick="deleteMemory(\'' + m.id + '\')">ลบ</button>' : '') +
                         '</div>' +
                     '</div>' +
                 '</div>'
@@ -503,18 +607,25 @@
             }
         }
 
-        let map, markers = {};
-        function buildMap() {
+        // ---------- แผนที่ ----------
+        let map, pinLayer, markers = {};
+        const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        const TILE_OPT = { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' };
+        function initMap() {
+            map = L.map('map', { zoomControl: false, attributionControl: true }).setView([7.88, 98.38], 11);
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+            L.tileLayer(TILE_URL, TILE_OPT).addTo(map);
+            pinLayer = L.layerGroup().addTo(map);
+            map.on('popupclose', () => document.querySelectorAll('#map video').forEach(v => v.pause()));
+        }
+        function renderPins() {
             const placed = memories.filter(hasPlace);
             document.getElementById('map-count').innerText = placed.length
                 ? 'เราไปมาแล้ว ' + new Set(placed.map(m => m.place || (m.lat + ',' + m.lng))).size + ' ที่ 🩵 กดที่หมุดเพื่อดูความทรงจำ'
-                : 'ยังไม่มีสถานที่ ใส่ lat/lng ใน memories/data.js ได้เลย';
-            map = L.map('map', { zoomControl: false, attributionControl: true }).setView([13.7563, 100.5018], 11);
-            L.control.zoom({ position: 'bottomright' }).addTo(map);
-            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19,
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            }).addTo(map);
+                : 'ยังไม่มีสถานที่ กด ＋ เพื่อเพิ่มที่แรกของเราได้เลย';
+            if (!map) return;
+            pinLayer.clearLayers();
+            markers = {};
             // ความทรงจำที่อยู่จุดเดียวกัน รวมเป็นหมุดเดียว
             const groups = {};
             placed.forEach(m => {
@@ -533,12 +644,11 @@
                     '<div class="pop-item">' + mediaHTML(m, 'pop-media') +
                     '<div class="pop-title">' + esc(m.title) + '</div>' +
                     '<div class="pop-meta">📍 ' + esc(m.place || '') + ' · ' + fmtDate(m.d) + '</div>' +
-                    '<span class="pop-link" onclick="openTimeline(' + m.id + ')">ดูในไทม์ไลน์ →</span></div>'
+                    '<span class="pop-link" onclick="openTimeline(\'' + m.id + '\')">ดูในไทม์ไลน์ →</span></div>'
                 ).join('');
-                const marker = L.marker([top.lat, top.lng], { icon }).addTo(map).bindPopup(html, { autoPanPadding: [20, 20], maxHeight: 320 });
+                const marker = L.marker([top.lat, top.lng], { icon }).addTo(pinLayer).bindPopup(html, { autoPanPadding: [20, 20], maxHeight: 320 });
                 list.forEach(m => markers[m.id] = marker);
             });
-            map.on('popupclose', () => document.querySelectorAll('#map video').forEach(v => v.pause()));
         }
         // ซูมให้เห็นทุกหมุดพอดีจอ
         function showAllPins() {
@@ -549,7 +659,7 @@
         function openMap(focusId) {
             showScreen('map-screen');
             if (typeof L === 'undefined') { document.getElementById('map-count').innerText = 'โหลดแผนที่ไม่ได้ ลองเช็กอินเทอร์เน็ตดูนะ'; return; }
-            if (!map) buildMap();
+            if (!map) { initMap(); renderPins(); }
             map.invalidateSize();
             if (focusId !== undefined && markers[focusId]) {
                 map.setView(markers[focusId].getLatLng(), 15, { animate: false });
@@ -558,6 +668,286 @@
                 map.closePopup();
                 showAllPins();
             }
+        }
+        function refreshViews() {
+            timelineBuilt = false;
+            if (isVisible('timeline-screen')) {
+                const top = document.getElementById('timeline').scrollTop;
+                buildTimeline();
+                document.getElementById('timeline').scrollTop = top;
+            }
+            renderPins();
+        }
+
+        // ===== Supabase: โหลด / เพิ่ม / ลบ ความทรงจำ =====
+        const SB_URL = (window.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+        const SB_KEY = (window.SUPABASE_ANON_KEY || '').trim();
+        const sb = (SB_URL && SB_KEY && window.supabase) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+        const BUCKET = 'memories';
+        const MAX_BYTES = 50 * 1024 * 1024;
+        let currentUser = null;
+
+        async function loadFromSupabase() {
+            if (!sb) return;
+            const { data, error } = await sb.from('memories').select('*')
+                .order('date', { ascending: true }).order('created_at', { ascending: true });
+            if (error) { console.warn('Supabase: ใช้ข้อมูลสำรองจาก data.js แทน', error); return; }
+            memories = prepare(data.map(r => ({
+                id: r.id, date: r.date, title: r.title, caption: r.caption, type: r.type,
+                src: r.media_url, poster: r.poster_url, place: r.place,
+                lat: r.lat == null ? undefined : Number(r.lat), lng: r.lng == null ? undefined : Number(r.lng),
+                storage_path: r.storage_path, poster_path: r.poster_path, fromDb: true
+            })));
+            refreshViews();
+        }
+
+        if (sb) {
+            document.querySelectorAll('.add-btn').forEach(b => b.hidden = false);
+            sb.auth.getSession().then(({ data }) => setUser(data.session ? data.session.user : null));
+            sb.auth.onAuthStateChange((_event, session) => setUser(session ? session.user : null));
+            loadFromSupabase();
+        }
+
+        function setUser(u) {
+            const changed = (u && u.id) !== (currentUser && currentUser.id);
+            currentUser = u;
+            document.getElementById('auth-box').hidden = !!u;
+            document.getElementById('add-form').hidden = !u;
+            document.getElementById('who').innerText = u ? u.email : '';
+            if (u && !document.getElementById('add-sheet').hidden) setTimeout(initPickMap, 50);
+            if (changed) refreshViews();
+        }
+
+        function setMsg(id, text, isErr) {
+            const el = document.getElementById(id);
+            el.innerText = text || '';
+            el.classList.toggle('err', !!isErr);
+        }
+
+        async function doLogin() {
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-pass').value;
+            if (!email || !password) return setMsg('auth-msg', 'ใส่อีเมลกับรหัสผ่านก่อนนะคะ', true);
+            const btn = document.getElementById('auth-btn');
+            btn.disabled = true; setMsg('auth-msg', 'กำลังเข้าสู่ระบบ...');
+            const { error } = await sb.auth.signInWithPassword({ email, password });
+            btn.disabled = false;
+            if (error) return setMsg('auth-msg', /invalid/i.test(error.message) ? 'อีเมลหรือรหัสผ่านไม่ถูกนะคะ' : 'เข้าสู่ระบบไม่ได้: ' + error.message, true);
+            setMsg('auth-msg', '');
+            document.getElementById('auth-pass').value = '';
+        }
+        async function doLogout() { await sb.auth.signOut(); }
+
+        function openAddSheet() {
+            if (!sb) return;
+            document.getElementById('add-sheet').hidden = false;
+            if (!document.getElementById('f-date').value) document.getElementById('f-date').value = isoDate(new Date());
+            if (currentUser) setTimeout(initPickMap, 50);
+        }
+        function closeAddSheet() {
+            document.getElementById('add-sheet').hidden = true;
+            document.querySelectorAll('#f-preview video').forEach(v => v.pause());
+        }
+        function isoDate(d) {
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        // ---------- เลือกตำแหน่ง ----------
+        let pickMap, pickMarker, pickLatLng = null;
+        function initPickMap() {
+            if (typeof L === 'undefined') return;
+            if (pickMap) { pickMap.invalidateSize(); return; }
+            const placed = memories.filter(hasPlace);
+            const last = placed[placed.length - 1];
+            pickMap = L.map('pick-map').setView(last ? [last.lat, last.lng] : [7.88, 98.38], last ? 12 : 10);
+            L.tileLayer(TILE_URL, TILE_OPT).addTo(pickMap);
+            pickMap.on('click', e => setPick(e.latlng.lat, e.latlng.lng, true));
+        }
+        function setPick(lat, lng, fromMap) {
+            pickLatLng = { lat, lng };
+            if (pickMap) {
+                if (!pickMarker) {
+                    pickMarker = L.marker([lat, lng], {
+                        draggable: true,
+                        icon: L.divIcon({ className: '', html: '<div class="pick-pin">📍</div>', iconSize: [30, 30], iconAnchor: [15, 28] })
+                    }).addTo(pickMap);
+                    pickMarker.on('dragend', ev => { const p = ev.target.getLatLng(); setPick(p.lat, p.lng, true); });
+                } else {
+                    pickMarker.setLatLng([lat, lng]);
+                }
+                if (!fromMap) pickMap.setView([lat, lng], 16);
+            }
+            if (fromMap !== 'typed') document.getElementById('f-latlng').value = lat.toFixed(6) + ', ' + lng.toFixed(6);
+        }
+        function onLatLngInput() {
+            // รับได้ทั้ง "7.88, 98.38" และลิงก์ Google Maps ที่มี @7.88,98.38
+            const m = document.getElementById('f-latlng').value.match(/(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)/);
+            if (!m) return;
+            const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+            if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+                setPick(lat, lng, 'typed');
+                if (pickMap) pickMap.setView([lat, lng], 16);
+            }
+        }
+        function useMyLocation() {
+            if (!navigator.geolocation) return setMsg('form-msg', 'เครื่องนี้หาตำแหน่งไม่ได้ แตะเลือกบนแผนที่แทนนะคะ', true);
+            setMsg('form-msg', 'กำลังหาตำแหน่ง...');
+            navigator.geolocation.getCurrentPosition(
+                p => { setPick(p.coords.latitude, p.coords.longitude, false); setMsg('form-msg', 'ได้ตำแหน่งแล้ว 📍 ลากหมุดปรับได้นะคะ'); },
+                () => setMsg('form-msg', 'หาตำแหน่งไม่ได้ (ลองอนุญาตให้เว็บใช้ตำแหน่ง) หรือแตะเลือกบนแผนที่แทนนะคะ', true),
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+            );
+        }
+
+        // ---------- เลือกไฟล์ ----------
+        let pickedFile = null;
+        function loadScript(src) {
+            return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+        }
+        async function readExif(file) {
+            try {
+                if (!window.exifr) await loadScript('https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js');
+                const out = await window.exifr.parse(file);   // ได้ทั้งวันที่ถ่าย และ latitude / longitude
+                return out || {};
+            } catch (e) { return {}; }
+        }
+        async function onPickFile(file) {
+            pickedFile = file || null;
+            const box = document.getElementById('f-preview');
+            if (!file) { box.innerHTML = '<span>📷</span>แตะเพื่อถ่าย หรือเลือกรูป / คลิป'; return; }
+            const url = URL.createObjectURL(file);
+            const isVideo = file.type.startsWith('video/');
+            box.innerHTML = isVideo
+                ? '<video src="' + url + '#t=0.1" muted playsinline controls preload="metadata"></video>'
+                : '<img src="' + url + '" alt="" onerror="this.outerHTML=\'<span>🖼️</span>' + esc(file.name) + '\'">';
+            if (file.size > MAX_BYTES) return setMsg('form-msg', 'ไฟล์ใหญ่เกิน 50MB ลองตัดคลิปให้สั้นลงก่อนนะคะ', true);
+            setMsg('form-msg', '');
+            if (isVideo) return;
+            // ดึงวันที่ถ่ายกับพิกัดจากรูป (ถ้ามี)
+            const ex = await readExif(file);
+            const taken = ex.DateTimeOriginal || ex.CreateDate;
+            if (taken instanceof Date && !isNaN(taken)) document.getElementById('f-date').value = isoDate(taken);
+            if (typeof ex.latitude === 'number' && typeof ex.longitude === 'number') {
+                setPick(ex.latitude, ex.longitude, false);
+                setMsg('form-msg', 'เจอตำแหน่งในรูปแล้ว 📍 ใส่ให้อัตโนมัติ');
+            }
+        }
+
+        // ย่อรูปให้ไม่เกิน 1600px และแปลงเป็น JPG (รูปจากมือถือจะเล็กลงมาก โหลดเร็ว)
+        function loadImage(file) {
+            return new Promise((res, rej) => {
+                const img = new Image();
+                img.onload = () => res(img);
+                img.onerror = () => rej(new Error('decode'));
+                img.src = URL.createObjectURL(file);
+            });
+        }
+        function canvasToJpeg(source, w, h, max, quality) {
+            const scale = Math.min(1, max / Math.max(w, h));
+            const c = document.createElement('canvas');
+            c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+            c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
+            return new Promise(res => c.toBlob(res, 'image/jpeg', quality));
+        }
+        async function imageToJpeg(file) {
+            const img = await loadImage(file);
+            return canvasToJpeg(img, img.naturalWidth, img.naturalHeight, 1600, 0.85);
+        }
+        // ดึงภาพปกจากคลิป
+        function videoPoster(file) {
+            return new Promise(res => {
+                const v = document.createElement('video');
+                let finished = false;
+                const done = b => { if (!finished) { finished = true; res(b); } };
+                setTimeout(() => done(null), 10000);
+                v.muted = true; v.playsInline = true; v.preload = 'auto';
+                v.onloadeddata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); };
+                v.onseeked = () => canvasToJpeg(v, v.videoWidth, v.videoHeight, 900, 0.8).then(done, () => done(null));
+                v.onerror = () => done(null);
+                v.src = URL.createObjectURL(file);
+                v.load();
+            });
+        }
+        function newPath(ext) {
+            const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+            return new Date().getFullYear() + '/' + id + '.' + ext;
+        }
+        async function uploadBlob(path, blob, contentType) {
+            const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType, cacheControl: '31536000', upsert: false });
+            if (error) throw error;
+            return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        }
+
+        async function saveMemory(e) {
+            e.preventDefault();
+            const title = document.getElementById('f-title').value.trim();
+            const date = document.getElementById('f-date').value;
+            if (!pickedFile) return setMsg('form-msg', 'เลือกรูปหรือคลิปก่อนนะคะ', true);
+            if (!title) return setMsg('form-msg', 'ตั้งชื่อความทรงจำก่อนนะคะ', true);
+            if (!date) return setMsg('form-msg', 'ใส่วันที่ก่อนนะคะ', true);
+            if (pickedFile.size > MAX_BYTES) return setMsg('form-msg', 'ไฟล์ใหญ่เกิน 50MB ลองตัดคลิปให้สั้นลงก่อนนะคะ', true);
+            const btn = document.getElementById('f-save');
+            btn.disabled = true;
+            const uploaded = [];
+            try {
+                const isVideo = pickedFile.type.startsWith('video/');
+                let row = { date, title, caption: document.getElementById('f-caption').value.trim() || null,
+                            place: document.getElementById('f-place').value.trim() || null,
+                            lat: pickLatLng ? pickLatLng.lat : null, lng: pickLatLng ? pickLatLng.lng : null };
+                if (isVideo) {
+                    setMsg('form-msg', 'กำลังอัปโหลดคลิป... (อาจใช้เวลาสักพัก)');
+                    const ext = (pickedFile.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+                    const path = newPath(ext);
+                    row.media_url = await uploadBlob(path, pickedFile, pickedFile.type || 'video/mp4');
+                    uploaded.push(path); row.storage_path = path; row.type = 'video';
+                    const poster = await videoPoster(pickedFile);
+                    if (poster) {
+                        const pPath = newPath('jpg');
+                        row.poster_url = await uploadBlob(pPath, poster, 'image/jpeg');
+                        uploaded.push(pPath); row.poster_path = pPath;
+                    }
+                } else {
+                    setMsg('form-msg', 'กำลังย่อรูป...');
+                    let blob;
+                    try { blob = await imageToJpeg(pickedFile); }
+                    catch (err) { throw new Error('เบราว์เซอร์นี้เปิดรูปนี้ไม่ได้ (เช่นไฟล์ HEIC) ลองใช้ Safari หรือเลือกรูปจากแอปรูปภาพในมือถือนะคะ'); }
+                    setMsg('form-msg', 'กำลังอัปโหลดรูป...');
+                    const path = newPath('jpg');
+                    row.media_url = await uploadBlob(path, blob, 'image/jpeg');
+                    uploaded.push(path); row.storage_path = path; row.type = 'image';
+                }
+                setMsg('form-msg', 'กำลังบันทึก...');
+                const { data, error } = await sb.from('memories').insert(row).select().single();
+                if (error) throw error;
+                resetForm();
+                closeAddSheet();
+                await loadFromSupabase();
+                if (hasPlace({ lat: row.lat, lng: row.lng })) openMap(data.id); else openTimeline(data.id);
+            } catch (err) {
+                if (uploaded.length) sb.storage.from(BUCKET).remove(uploaded);
+                setMsg('form-msg', 'บันทึกไม่สำเร็จ: ' + (err.message || err), true);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+        function resetForm() {
+            document.getElementById('add-form').reset();
+            onPickFile(null);
+            pickLatLng = null;
+            if (pickMarker) { pickMarker.remove(); pickMarker = null; }
+            document.getElementById('f-date').value = isoDate(new Date());
+            setMsg('form-msg', '');
+        }
+
+        async function deleteMemory(id) {
+            const m = memories.find(x => x.id === id);
+            if (!m || !sb || !currentUser) return;
+            if (!confirm('ลบ "' + m.title + '" ใช่ไหมคะ? ลบแล้วกู้คืนไม่ได้นะ')) return;
+            const { error } = await sb.from('memories').delete().eq('id', id);
+            if (error) return alert('ลบไม่สำเร็จ: ' + error.message);
+            const paths = [m.storage_path, m.poster_path].filter(Boolean);
+            if (paths.length) await sb.storage.from(BUCKET).remove(paths);
+            await loadFromSupabase();
         }
     </script>
 </body>
